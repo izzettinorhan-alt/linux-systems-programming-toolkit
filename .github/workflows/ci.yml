@@ -1,0 +1,82 @@
+name: Linux C RC1 verification
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: GCC
+            cc: gcc
+            flags: '-O2 -g'
+            leaks: 0
+          - name: Clang
+            cc: clang
+            flags: '-O2 -g'
+            leaks: 0
+          - name: UBSan
+            cc: gcc
+            flags: '-O1 -g -fsanitize=undefined -fno-sanitize-recover=all'
+            leaks: 0
+          - name: ASan
+            cc: gcc
+            flags: '-O1 -g -fsanitize=address -fno-omit-frame-pointer -fno-pie -no-pie'
+            leaks: 0
+          - name: ASan-LSan
+            cc: gcc
+            flags: '-O1 -g -fsanitize=address -fno-omit-frame-pointer -fno-pie -no-pie'
+            leaks: 1
+    env:
+      ASAN_OPTIONS: detect_leaks=${{ matrix.leaks }}:halt_on_error=1
+      UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and unpack approved archive
+        run: |
+          sha256sum -c BOOK84_OEL_TOOLKIT_v1.0.0_RC1_SHA256.txt
+          unzip -q BOOK84_OEL_LINUX_SYSTEMS_PROGRAMMING_TOOLKIT_v1.0.0_RC1.zip -d toolkit
+      - name: Build and test
+        working-directory: toolkit
+        run: |
+          set -o pipefail
+          make clean
+          make test CC=${{ matrix.cc }} CFLAGS="-std=c17 -Wall -Wextra -Wpedantic -Werror ${{ matrix.flags }}" 2>&1 | tee regression.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regression-${{ matrix.name }}
+          path: toolkit/regression.log
+  trace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and unpack approved archive
+        run: |
+          sha256sum -c BOOK84_OEL_TOOLKIT_v1.0.0_RC1_SHA256.txt
+          unzip -q BOOK84_OEL_LINUX_SYSTEMS_PROGRAMMING_TOOLKIT_v1.0.0_RC1.zip -d toolkit
+      - name: Install strace
+        run: sudo apt-get update && sudo apt-get install -y strace
+      - name: Trace and verify real byte transfer
+        working-directory: toolkit
+        run: |
+          make
+          printf 'ABC' > expected.bin
+          strace -f -e trace=read,write,close -o trace.log ./build/streamcopy < expected.bin > actual.bin
+          cmp expected.bin actual.bin
+          grep -E 'read\(0, "ABC", .*\) *= 3' trace.log
+          grep -E 'write\(1, "ABC", 3\) *= 3' trace.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: strace-evidence
+          path: |
+            toolkit/trace.log
+            toolkit/actual.bin
+            toolkit/expected.bin
