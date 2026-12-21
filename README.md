@@ -1,7 +1,23 @@
-# Linux Systems Programming Toolkit v1.0.0 release candidate
+# Linux Systems Programming Toolkit v1.0.0
 
 Orhan Engineering Labs (OEL) — companion to BOOK84, Linux Systems Programming.
 Copyright © 2026 İzzettin Orhan. Licensed under MIT; see LICENSE and NOTICE. The separately published textbook and cover are not included in this license.
+
+## Download the verified release (free)
+
+- [Official v1.0.0 Release](https://github.com/izzettinorhan-alt/linux-systems-programming-toolkit/releases/tag/v1.0.0)
+- [Verified ZIP](https://github.com/izzettinorhan-alt/linux-systems-programming-toolkit/releases/download/v1.0.0/BOOK84_OEL_LINUX_SYSTEMS_PROGRAMMING_TOOLKIT_v1.0.0_RC1.zip)
+- [SHA-256 checksum](https://github.com/izzettinorhan-alt/linux-systems-programming-toolkit/releases/download/v1.0.0/BOOK84_OEL_TOOLKIT_v1.0.0_RC1_SHA256.txt)
+
+The exact tested RC1 archive was promoted unchanged to the official v1.0.0 Release at commit 42615a260928a498ab822861871aeba2a128db9c. The historical RC1 filename and internal version labels are intentionally retained so the verified bytes and SHA-256 remain identical. The ZIP is the final released educational software payload; no new archive or software version is necessary. Download both files into the same directory and run:
+
+```sh
+sha256sum -c BOOK84_OEL_TOOLKIT_v1.0.0_RC1_SHA256.txt
+unzip BOOK84_OEL_LINUX_SYSTEMS_PROGRAMMING_TOOLKIT_v1.0.0_RC1.zip -d toolkit
+cd toolkit
+```
+
+Expected ZIP SHA-256: `be8dc9bacee824ddff5c5fbf9596cc3e5c646082f0513e80d20db7a90815128f`.
 
 ## Installation and test
 
@@ -22,7 +38,7 @@ make clean
 make
 ```
 
-The GitHub Actions workflow defines GCC, Clang, UBSan, ASan and a separate strace job. Remote results must be inspected before promoting this candidate to v1.0.0. Local evidence is preserved under evidence/.
+The [release qualification run](https://github.com/izzettinorhan-alt/linux-systems-programming-toolkit/actions/runs/50858659259) succeeded in all six jobs: GCC, Clang, UBSan, ASan, ASan with LeakSanitizer enabled, and strace. Six artifacts were produced. Six Node.js action-version deprecation annotations (checkout/upload-artifact v4) are maintenance warnings, not test failures. Local evidence remains preserved under evidence/.
 
 ## Capstone
 
@@ -42,4 +58,5 @@ Additional operating system experiments (sparse file and disposable child descri
 python3 tools/supplemental_labs.py
 ```
 
-The local candidate passed 55 GCC and 55 UBSan regression cases. AddressSanitizer passed all 55 cases with leak detection disabled after the initial LeakSanitizer runtime was blocked by ptrace restrictions; this is not a leak-check pass. Clang, leak detection and remote CI remain pending until actually executed. The strace job is separate because tracing support is environment-dependent.
+Before publication, the local candidate passed 55 GCC and 55 UBSan regression cases. AddressSanitizer passed all 55 cases with leak detection disabled after the initial local LeakSanitizer runtime was blocked by ptrace restrictions; that local result is not a leak-check pass. The subsequent release qualification run succeeded with LeakSanitizer enabled and with strace on the remote runner. The earlier local evidence and 40 TCP observations remain unchanged. The software is released for educational use, not as a production daemon.
+
